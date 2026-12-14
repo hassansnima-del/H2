@@ -43,27 +43,31 @@ jobs:
       - name: Extract project ZIP
         run: |
           mkdir -p extracted
+
           ZIP_FILE=$(find . -maxdepth 1 -type f -name "*.zip" | head -n 1)
 
           if [ -z "$ZIP_FILE" ]; then
-            echo "No project ZIP file found"
+            echo "ERROR: No project ZIP file found"
             exit 1
           fi
 
           unzip -q "$ZIP_FILE" -d extracted
 
-      - name: Locate Android project
+      - name: Locate Android project and create Gradle Wrapper
         run: |
-          GRADLEW=$(find extracted -type f -name gradlew | head -n 1)
+          PROJECT_DIR="extracted/dukhan_design"
 
-          if [ -z "$GRADLEW" ]; then
-            echo "ERROR: gradlew not found"
-            find extracted -maxdepth 5 -type f
+          if [ ! -f "$PROJECT_DIR/settings.gradle" ]; then
+            echo "ERROR: Android project not found"
+            find extracted -maxdepth 4 -type f
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$GRADLEW")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+          cd "$PROJECT_DIR"
+
+          gradle wrapper --gradle-version 8.9
 
       - name: Build APK
         run: |
